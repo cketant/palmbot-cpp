@@ -9,6 +9,9 @@
 #include "hal/i2c_device.h"
 #include "lib/SPSCQueue.h"
 
+/**
+ * IMU
+ */
 class MPU6050: public I2CDevice {
 
   public:

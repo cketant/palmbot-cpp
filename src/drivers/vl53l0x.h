@@ -10,7 +10,9 @@
 #include "lib/SPSCQueue.h"
 #include "hal/i2c_device.h"
 
-
+/**
+ * Time of Flight
+ */
 class VL53L0X: public I2CDevice {
 
   public:
