@@ -7,7 +7,7 @@ class LinuxI2CBus: public I2CBus {
 
   public:
 
-    LinuxI2CBus(const char *busPath);
+    LinuxI2CBus(const char* busPath);
 
     ~LinuxI2CBus() override;
     

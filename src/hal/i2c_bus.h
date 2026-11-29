@@ -6,14 +6,14 @@
 class I2CBus {
 
   public:
-
-    virtual ~I2CBus() = default;
     I2CBus() = default;
-    
+    virtual ~I2CBus() = 0;
+
     I2CBus(const I2CBus&) = delete;
     I2CBus& operator=(const I2CBus&) = delete;
-    I2CBus(I2CBus&& other) = delete;
-    I2CBus& operator=(const I2CBus&& other) = delete;
+
+    I2CBus(I2CBus&&) = delete;
+    I2CBus& operator=(I2CBus&&) = delete;
 
     /**
      * @param deviceAddr Address of the device on I2C bus

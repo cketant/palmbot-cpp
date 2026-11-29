@@ -8,6 +8,7 @@
 #include "drivers/mpu6050.h"
 #include "drivers/vl53l0x.h"
 #include "drivers/drv8833.h"
+#include "drivers/ws2812b.h"
 
 void logging(MPU6050& mpu6050, VL53L0X& vl53l0x, DRV8833& drv8833) {
     rigtorp::SPSCQueue<LogMeasurement> queue(1024);
@@ -118,16 +119,27 @@ void driving(DRV8833& drv8833) {
   }
 }
 
+void ledRing(WS2812B& ws2812) {
+  if (ws2812.show(WS2812B::ColorSignal::red)) {
+    std::cout << "SUCCESS";
+  } else {
+    std::cout << "FAILURE";
+  }
+}
+
 int main() {
 
   try {
-    LinuxI2CBus bus("/dev/i2c-1");
-    MPU6050 mpu6050(bus);
-    VL53L0X vl53l0x(bus);
-    DRV8833 drv8833(pins::leftMotor, pins::rightMotor, pins::MOTOR_STANDBY);
+    // LinuxI2CBus i2cBus("/dev/i2c-1");
+    // MPU6050 mpu6050(i2cBus);
+    // VL53L0X vl53l0x(i2cBus);
+    // DRV8833 drv8833(pins::leftMotor, pins::rightMotor, pins::MOTOR_STANDBY);
+    WS2812B ws2812b(pins::SPI_MOSI, "/dev/spidev0.0");
 
     // logging(mpu6050, vl53l0x, drv8833);
-    driving(drv8833);
+    // driving(drv8833);
+    ledRing(ws2812b);
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     
   } catch (const std::exception& e) {
     std::cerr << "Error: " << e.what() << '\n';

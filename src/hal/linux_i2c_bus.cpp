@@ -4,7 +4,6 @@
 #include <sys/ioctl.h>
 #include <unistd.h>
 #include <iostream>
-#include <cstring>
 #include <system_error>
 
 #include "hal/linux_i2c_bus.h"

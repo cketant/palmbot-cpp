@@ -34,3 +34,11 @@ Learn the different layers of electrical engineering, embedded engineering, and 
 
 ### Diagram
 ![Phase1](docs/phase-1/palmbot-pi-connections.png)
+
+## Phase II
+### Complete
+
+### Learnings
+- 
+
+## Commands

@@ -7,6 +7,7 @@ target_sources(PalmCore
     drivers/mpu6050.cpp
     drivers/vl53l0x.cpp
     drivers/drv8833.cpp
+    drivers/ws2812b.cpp
     
     lib/conversion_math.cpp
 
@@ -21,6 +22,7 @@ target_sources(PalmCore
     drivers/mpu6050.h
     drivers/vl53l0x.h
     drivers/drv8833.h
+    drivers/ws2812b.h
 
     lib/conversion_math.h
     lib/SPSCQueue.h
