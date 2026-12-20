@@ -29,5 +29,13 @@ class I2CBus {
      * @param out The out buffer
      */
     virtual bool writeReg(std::uint8_t deviceAddr, std::span<std::uint8_t> out) = 0;
+
+    /**
+     * Check if a bit is set on a byte
+     * 
+     * @param registerValue The value of the 8-bit register, the whole byte
+     * @param position The position of the bit we want to check. Positioning of a byte starts at the end and starts at idx 0.
+     */
+    virtual bool isBitSet(std::uint8_t registerValue, unsigned position) = 0;
     
 };

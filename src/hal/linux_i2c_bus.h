@@ -26,6 +26,14 @@ class LinuxI2CBus: public I2CBus {
      */
     bool writeReg(std::uint8_t deviceAddr, std::span<std::uint8_t> out) override;
 
+    /**
+     * Check if a bit is set on a byte
+     * 
+     * @param registerValue The value of the 8-bit register, the whole byte
+     * @param position The position of the bit we want to check. Positioning of a byte starts at the end and starts at idx 0.
+     */
+    virtual bool isBitSet(std::uint8_t registerValue, unsigned position) override;
+
 
   private:
     /*

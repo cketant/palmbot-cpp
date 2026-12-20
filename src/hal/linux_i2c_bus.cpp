@@ -51,3 +51,7 @@
     return true;
   }
 
+  bool LinuxI2CBus::isBitSet(std::uint8_t registerValue, unsigned position) {
+    return (registerValue >> position) & 1U;
+  }
+

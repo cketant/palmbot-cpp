@@ -9,6 +9,7 @@
 #include "drivers/vl53l0x.h"
 #include "drivers/drv8833.h"
 #include "drivers/ws2812b.h"
+#include "drivers/pca9685.h"
 
 void logging(MPU6050& mpu6050, VL53L0X& vl53l0x, DRV8833& drv8833) {
     rigtorp::SPSCQueue<LogMeasurement> queue(1024);
@@ -137,6 +138,21 @@ void tof(VL53L0X& vl53l0x) {
   }
 }
 
+void camera(PCA9685& pca9685) {
+  pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 5);
+  pca9685.setServoDegree(PCA9685::TOP_SERVO, 175);
+  std::this_thread::sleep_for(std::chrono::seconds(2));
+
+  // pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 90);
+  // pca9685.setServoDegree(PCA9685::TOP_SERVO, 90);
+  // std::this_thread::sleep_for(std::chrono::seconds(2));
+
+
+  // pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 180);
+  // pca9685.setServoDegree(PCA9685::TOP_SERVO, 180);
+  // std::this_thread::sleep_for(std::chrono::seconds(3));
+}
+
 int main() {
 
   try {
@@ -146,11 +162,13 @@ int main() {
     VL53L0X vl53l0x(i2cBus);
     DRV8833 drv8833(pins::leftMotor, pins::rightMotor, pins::MOTOR_STANDBY);
     // WS2812B ws2812b(pins::SPI_MOSI, "/dev/spidev0.0");
+    // PCA9685 pca9685(i2cBus);
 
     logging(mpu6050, vl53l0x, drv8833);
     // driving(drv8833);
     // ledRing(ws2812b);
     // tof(vl53l0x);
+    // camera(pca9685);
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     
   } catch (const std::exception& e) {

@@ -63,7 +63,7 @@ class I2CDevice {
 
     I2CDevice(const I2CDevice&) = delete;
 
-    I2CDevice(I2CBus& bus, const std::uint8_t deviceAddr, std::string  deviceName)
+    I2CDevice(I2CBus& bus, const std::uint8_t deviceAddr, const std::string  deviceName)
         : bus_(bus), addr_(deviceAddr), deviceName_(std::move(deviceName)) {};
 
 };

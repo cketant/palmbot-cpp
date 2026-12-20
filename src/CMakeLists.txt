@@ -8,6 +8,7 @@ target_sources(PalmCore
     drivers/vl53l0x.cpp
     drivers/drv8833.cpp
     drivers/ws2812b.cpp
+    drivers/pca9685.cpp
     
     lib/conversion_math.cpp
 
@@ -23,6 +24,7 @@ target_sources(PalmCore
     drivers/vl53l0x.h
     drivers/drv8833.h
     drivers/ws2812b.h
+    drivers/pca9685.h
 
     lib/conversion_math.h
     lib/quadrature.h
