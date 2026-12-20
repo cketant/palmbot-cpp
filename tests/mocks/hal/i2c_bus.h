@@ -22,5 +22,10 @@ public:
                std::span<std::uint8_t> out),
               (override));
 
+  MOCK_METHOD(bool, isBitSet,
+              (std::uint8_t registerValue,
+               unsigned position),
+              (override));
+
   ~MockI2CBus() override = default;
 };
