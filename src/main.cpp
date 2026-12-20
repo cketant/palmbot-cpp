@@ -120,25 +120,37 @@ void driving(DRV8833& drv8833) {
 }
 
 void ledRing(WS2812B& ws2812) {
-  if (ws2812.show(WS2812B::ColorSignal::red)) {
+  if (ws2812.show(WS2812B::ColorSignal::red, true)) {
     std::cout << "SUCCESS";
   } else {
     std::cout << "FAILURE";
   }
 }
 
+void tof(VL53L0X& vl53l0x) {
+  auto m = vl53l0x.measurement();
+  if (m) {
+    float meters = std::get<TOFMeasurement>(m->data).distance;
+    std::cout << "Something in the way at " << meters << std::endl; 
+  } else {
+    std::cout << "Nothing in the way" << std::endl;
+  }
+}
+
 int main() {
 
   try {
-    // LinuxI2CBus i2cBus("/dev/i2c-1");
+    LinuxI2CBus i2cBus("/dev/i2c-1");
+
     // MPU6050 mpu6050(i2cBus);
-    // VL53L0X vl53l0x(i2cBus);
+    VL53L0X vl53l0x(i2cBus);
     // DRV8833 drv8833(pins::leftMotor, pins::rightMotor, pins::MOTOR_STANDBY);
-    WS2812B ws2812b(pins::SPI_MOSI, "/dev/spidev0.0");
+    // WS2812B ws2812b(pins::SPI_MOSI, "/dev/spidev0.0");
 
     // logging(mpu6050, vl53l0x, drv8833);
     // driving(drv8833);
-    ledRing(ws2812b);
+    // ledRing(ws2812b);
+    tof(vl53l0x);
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     
   } catch (const std::exception& e) {

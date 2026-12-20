@@ -1,12 +1,12 @@
 #pragma once
 
+#include <gpiod.hpp>
 #include <iostream>
-#include <cstdio>
 #include <iomanip>
-#include <array>
 #include <chrono>
 #include <optional>
 
+#include "config/pins.h"
 #include "lib/SPSCQueue.h"
 #include "hal/i2c_device.h"
 
@@ -19,7 +19,8 @@ class VL53L0X: public I2CDevice {
 
     VL53L0X(I2CBus& bus, 
       std::uint8_t deviceAddr = 0x29, 
-      std::string deviceName = "VL530X");
+      std::string deviceName = "VL530X",
+      std::string gpioChipPath = "/dev/gpiochip0");
 
     ~VL53L0X();
 
@@ -44,7 +45,8 @@ class VL53L0X: public I2CDevice {
     bool wake() override;
 
     /**
-     * Reset the sensor
+     * Soft reset the sensor: reboots its firmware and reloads the factory register values.
+     * Blocks until the sensor has booted (about 2 ms), or kTimeout.
      */
     bool reset() override;
 
@@ -64,7 +66,29 @@ class VL53L0X: public I2CDevice {
 
     static constexpr std::uint8_t SYSTEM_INTERRUPT_CONFIG_GPIO = 0x0A;
 
+    static constexpr std::uint8_t IDENTIFICATION_MODEL_ID = 0xC0;
+
+    static constexpr std::uint8_t SOFT_RESET_GO2_SOFT_RESET_N = 0xBF;
+
+    /**
+     * Value of IDENTIFICATION_MODEL_ID, from the datasheet
+     */
+    static constexpr std::uint8_t kModelId = 0xEE;
+    /*
+    Interrupt timeout
+    */
+    static constexpr std::chrono::milliseconds INT_TIMEOUT{100};
+
   private:
+
+    /*
+    The line request for the Interrupt
+    */
+    gpiod::line_request intReq_;
+    /*
+    Buffer for the range events
+    */
+    gpiod::edge_event_buffer rangeEventBuff_{8};
 
     /**
      * Stop variable read during configure(), needed to start ranging

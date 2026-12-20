@@ -58,7 +58,11 @@ bool WS2812B::fill(RGB& rgb) {
   return write(buff);
 }
 
-bool WS2812B::show(ColorSignal signal) {
+bool WS2812B::loadingFill(RGB& rgb) {
+  // TODO
+}
+
+bool WS2812B::show(ColorSignal signal, bool isLoading) {
   RGB f;
   switch (signal) {
   case off:
@@ -82,11 +86,15 @@ bool WS2812B::show(ColorSignal signal) {
     f = {0,0,0};
     break;
   }
-  return fill(f);
+  if (isLoading) {
+    return loadingFill(f);
+  } else {
+    return fill(f);
+  }
 }
 
 bool WS2812B::clear() {
-  return show(ColorSignal::off);
+  return show(ColorSignal::off, false);
 }
 
 WS2812B::~WS2812B() {

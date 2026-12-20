@@ -7,7 +7,7 @@ class I2CBus {
 
   public:
     I2CBus() = default;
-    virtual ~I2CBus() = 0;
+    virtual ~I2CBus() = default;
 
     I2CBus(const I2CBus&) = delete;
     I2CBus& operator=(const I2CBus&) = delete;

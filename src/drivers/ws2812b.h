@@ -36,7 +36,10 @@ class WS2812B {
     enum ColorSignal {
       off, stop, loading, red, blue, yellow, green
     };
-    bool show(ColorSignal signal);
+    /*
+    Show the color 
+    */
+    bool show(ColorSignal signal, bool isLoading);
 
   private:
       /*
@@ -60,4 +63,7 @@ class WS2812B {
       Shows a single color for all the LED bits (12 of them)
       */
       bool fill(RGB& rgb);
+      /*
+      */
+      bool loadingFill(RGB& rgb);
 };

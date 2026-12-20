@@ -3,10 +3,20 @@
 #include <algorithm>
 #include <chrono>
 #include <stdexcept>
+#include <thread>
 
 VL53L0X::VL53L0X(I2CBus& bus, 
   const std::uint8_t deviceAddr, 
-  const std::string deviceName) : I2CDevice(bus, deviceAddr, deviceName) {
+  const std::string deviceName,
+  const std::string gpioChipPath) : I2CDevice(bus, deviceAddr, deviceName), intReq_(gpiod::chip(gpioChipPath)
+    .prepare_request()
+    .set_consumer("vl53l0x-int")
+    .add_line_settings(pins::VL53L0X_INTERRUPT, 
+      gpiod::line_settings()
+      .set_direction(gpiod::line::direction::INPUT)
+      .set_edge_detection(gpiod::line::edge::FALLING)
+      .set_bias(gpiod::line::bias::PULL_UP))
+    .do_request()) {
     if (!configure()) throw std::runtime_error(deviceName_ + ": configure failed");
     if (!wake()) throw std::runtime_error(deviceName_ + ": wake failed");
 };
@@ -24,7 +34,6 @@ std::uint8_t VL53L0X::whoAmI() {
 
 bool VL53L0X::configure() {
   // Register map (only those not already declared in the header)
-  constexpr std::uint8_t IDENTIFICATION_MODEL_ID = 0xC0;
   constexpr std::uint8_t VHV_CONFIG_PAD_SCL_SDA__EXTSUP_HV = 0x89; // NOLINT
   constexpr std::uint8_t MSRC_CONFIG_CONTROL = 0x60;
   constexpr std::uint8_t MSRC_CONFIG_TIMEOUT_MACROP = 0x46;
@@ -123,9 +132,10 @@ bool VL53L0X::configure() {
         && writeReg8(SYSRANGE_START, 0x00);
   };
 
-  // Check model ID register (value specified in datasheet)
-  // std::uint8_t modelId = 0;
-  // if (!readReg8(IDENTIFICATION_MODEL_ID, modelId) || modelId != 0xEE) return false;
+  // Start from a known state: the sensor keeps its registers between runs unless it loses
+  // power, and stopContinuous() zeroes the stop variable that DataInit reads below.
+  // reset() also confirms the model ID once the sensor has rebooted.
+  if (!reset()) return false;
 
   // VL53L0X_DataInit() begin
 
@@ -313,6 +323,11 @@ bool VL53L0X::restoreStopVariable() {
 bool VL53L0X::startContinuous(std::chrono::milliseconds period) {
   if (!restoreStopVariable()) return false;
 
+  // Reset and calibration in configure() pull GPIO1 low, leaving stale edges queued.
+  // Clear the sensor's interrupt and drop them, so the first wait is for a real sample.
+  if (!writeReg8(SYSTEM_INTERRUPT_CLEAR, 0x01)) return false;
+  while (intReq_.wait_edge_events(std::chrono::nanoseconds{0})) intReq_.read_edge_events(rangeEventBuff_);
+
   if (period.count() == 0) {
     // Continuous back-to-back mode
     return writeReg8(SYSRANGE_START, 0x02);
@@ -342,15 +357,17 @@ bool VL53L0X::stopContinuous() {
 };
 
 std::optional<std::uint16_t> VL53L0X::blockingReadRangeContinuousMillimeters() {
-  // Wait for a new sample (any of the interrupt status bits)
-  if (!waitReg(RESULT_INTERRUPT_STATUS, 0x07, false)) return std::nullopt;
+  if (intReq_.wait_edge_events(INT_TIMEOUT)) {
+    intReq_.read_edge_events(rangeEventBuff_);
+  } else {
+    // No edge: either the sensor is dead, or a clear was missed and GPIO1 is stuck low
+    std::uint8_t status = 0;
+    if (!readReg8(RESULT_INTERRUPT_STATUS, status) || (status & 0x07) == 0) return std::nullopt;
+  }
 
-  // Assumes Linearity Corrective Gain is 1000 (default) and fractional ranging is not enabled
   std::uint16_t range = 0;
-  if (!readReg16(RESULT_RANGE_STATUS + 10, range)) return std::nullopt;
-
+  if (!readReg16(RESULT_RANGE_STATUS + 10, range)) return std::nullopt; // read range
   if (!writeReg8(SYSTEM_INTERRUPT_CLEAR, 0x01)) return std::nullopt;
-
   return range;
 };
 
@@ -370,7 +387,26 @@ bool VL53L0X::wake() {
 };
 
 bool VL53L0X::reset() {
-  return true;
+  // Based on VL53L0X_ResetDevice(). The sensor may NACK while it is in reset,
+  // so a failed read counts as "not there yet" rather than an error.
+  auto waitModelId = [&](auto done) {
+    const auto start = std::chrono::steady_clock::now();
+    while (true) {
+      std::uint8_t id = 0;
+      const bool ok = readReg8(IDENTIFICATION_MODEL_ID, id);
+      if (done(ok, id)) return true;
+      if (std::chrono::steady_clock::now() - start > kTimeout) return false;
+      std::this_thread::sleep_for(std::chrono::microseconds(100));
+    }
+  };
+
+  // Enter reset and wait until the model ID reads 0
+  if (!writeReg8(SOFT_RESET_GO2_SOFT_RESET_N, 0x00)) return false;
+  if (!waitModelId([](bool ok, std::uint8_t id) { return !ok || id == 0x00; })) return false;
+
+  // Release reset and wait for the boot to finish (model ID back to its datasheet value)
+  if (!writeReg8(SOFT_RESET_GO2_SOFT_RESET_N, 0x01)) return false;
+  return waitModelId([](bool ok, std::uint8_t id) { return ok && id == kModelId; });
 };
 
 std::optional<Measurement> VL53L0X::measurement() {

@@ -66,6 +66,8 @@ namespace pins {
   inline constexpr Gpio I2S_LRCLK = 19;
   inline constexpr Gpio I2S_DIN = 20;
 
+  inline constexpr Gpio VL53L0X_INTERRUPT = 26;
+
   struct Motor {
     Gpio in1;
     Gpio in2;

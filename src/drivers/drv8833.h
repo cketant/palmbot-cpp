@@ -8,6 +8,9 @@
 #include "config/pins.h"
 #include "models/motor_gpiod.h"
 
+/**
+ * H-Bridge for controlling the wheels 
+ */
 class DRV8833 {
 
   public:
