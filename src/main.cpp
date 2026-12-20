@@ -89,7 +89,7 @@ void logging(MPU6050& mpu6050, VL53L0X& vl53l0x, DRV8833& drv8833) {
           // log m
           if (!t0) t0 = log->timestamp;
           auto elapsedTime = std::chrono::duration<double>(log->timestamp - t0.value()).count();
-          std::cout << "Time: " << elapsedTime << "s | " << "Temperature: " << log->tempC << "°C | " << "Left Ticks: " << log->leftMotorticks << " | ToF Distance: " << log->distance  << std::endl;
+          std::cout << "Time: " << elapsedTime << "s | " << "Temperature: " << log->tempC << "°C | " << "Left Ticks: " << log->leftMotorticks << " | " << "Right Ticks: " << log->rightMotorticks << " | ToF Distance: " << log->distance  << std::endl;
           queue.pop();
         } else if (isStopping && !queue.front()) {
           break;
@@ -142,15 +142,15 @@ int main() {
   try {
     LinuxI2CBus i2cBus("/dev/i2c-1");
 
-    // MPU6050 mpu6050(i2cBus);
+    MPU6050 mpu6050(i2cBus);
     VL53L0X vl53l0x(i2cBus);
-    // DRV8833 drv8833(pins::leftMotor, pins::rightMotor, pins::MOTOR_STANDBY);
+    DRV8833 drv8833(pins::leftMotor, pins::rightMotor, pins::MOTOR_STANDBY);
     // WS2812B ws2812b(pins::SPI_MOSI, "/dev/spidev0.0");
 
-    // logging(mpu6050, vl53l0x, drv8833);
+    logging(mpu6050, vl53l0x, drv8833);
     // driving(drv8833);
     // ledRing(ws2812b);
-    tof(vl53l0x);
+    // tof(vl53l0x);
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     
   } catch (const std::exception& e) {

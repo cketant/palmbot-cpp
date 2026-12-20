@@ -15,9 +15,11 @@ All numbers are BCM GPIO, matching gpiozero's default numbering.
 
 ######## WHEEL 1, MOTOR B
 
-# ENCODERS
-  # GPIO 17        yellow
-  # GPIO 27        white
+# ENCODERS (Pololu #5141, go by the encoder board's pad labels: this cable's colours differ from Pololu's)
+  # 3V3            yellow  VCC       (3.3 V only: outputs have 10k pull-ups to VCC)
+  # GPIO 17        white   A OUT
+  # GPIO 27        blue    B OUT
+  # GND            green   GND
   # GPIO 5                           BIN1
   # GPIO 6                           BIN2
 
@@ -25,8 +27,10 @@ All numbers are BCM GPIO, matching gpiozero's default numbering.
 ######## WHEEL 2, MOTOR A
 
 # ENCODERS
-  # GPIO 25        white
-  # GPIO 24        yellow
+  # 3V3            yellow  VCC
+  # GPIO 25        white   A OUT
+  # GPIO 24        blue    B OUT
+  # GND            green   GND
   # GPIO 16                          AIN1
   # GPIO 12                          AIN2
 
@@ -75,7 +79,8 @@ namespace pins {
     Gpio enc2;
   };
 
-  inline constexpr Motor leftMotor { 5, 6, 17, 27 };
+  // enc1/enc2 swapped (B OUT first) so this mirrored motor counts positive when driving forward
+  inline constexpr Motor leftMotor { 5, 6, 27, 17 };
   inline constexpr Motor rightMotor { 16, 12, 25, 24 };
   inline constexpr Gpio MOTOR_STANDBY = 23;
   

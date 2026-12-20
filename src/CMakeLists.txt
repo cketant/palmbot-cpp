@@ -25,6 +25,7 @@ target_sources(PalmCore
     drivers/ws2812b.h
 
     lib/conversion_math.h
+    lib/quadrature.h
     lib/SPSCQueue.h
     
     models/measurement.h

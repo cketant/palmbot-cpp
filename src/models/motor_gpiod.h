@@ -5,6 +5,7 @@
 #include <chrono>
 
 #include "config/pins.h"
+#include "lib/quadrature.h"
 
 class MotorGpiod {
 
@@ -18,9 +19,10 @@ class MotorGpiod {
     void brake(bool isCoast);
 
     /**
-     * Read ticks from the encoder up to the timelimit
+     * Wait up to the timeout for encoder edges and decode them as quadrature (x4)
      * @param - ns Timeout for waiting for ticks in nanoseconds
-     * @return - Number of ticks that were returned
+     * @return - Signed ticks since the last call: positive when enc1 (A) leads enc2 (B),
+     *           negative in the other direction, 0 on timeout
      */
     std::int64_t readEncoderTicksBlocking(std::chrono::nanoseconds ns);
 
@@ -41,5 +43,13 @@ class MotorGpiod {
      * Counting ticks of the encoders. Call this blocks 
      */
     gpiod::edge_event_buffer edgeEventBuffer_ {1024};
+    /**
+     * Encoder A line offset, copied so decoding doesn't depend on motor_ outliving us
+     */
+    const pins::Gpio encA_;
+    /**
+     * Last decoded quadrature state, (A << 1) | B
+     */
+    std::uint8_t encState_ = 0;
 
 };
