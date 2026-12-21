@@ -17,8 +17,8 @@ All numbers are BCM GPIO, matching gpiozero's default numbering.
 
 # ENCODERS (Pololu #5141, go by the encoder board's pad labels: this cable's colours differ from Pololu's)
   # 3V3            yellow  VCC       (3.3 V only: outputs have 10k pull-ups to VCC)
-  # GPIO 17        white   A OUT
-  # GPIO 27        blue    B OUT
+  # GPIO 25        white   A OUT
+  # GPIO 24        blue    B OUT
   # GND            green   GND
   # GPIO 5                           BIN1
   # GPIO 6                           BIN2
@@ -28,8 +28,8 @@ All numbers are BCM GPIO, matching gpiozero's default numbering.
 
 # ENCODERS
   # 3V3            yellow  VCC
-  # GPIO 25        white   A OUT
-  # GPIO 24        blue    B OUT
+  # GPIO 17        white   A OUT
+  # GPIO 27        blue    B OUT
   # GND            green   GND
   # GPIO 16                          AIN1
   # GPIO 12                          AIN2
@@ -42,7 +42,7 @@ All numbers are BCM GPIO, matching gpiozero's default numbering.
 
   # GPIO 18                                               BCLK
   # GPIO 19                                               LRCLK
-  # GPIO 20                                               DIN
+  # GPIO 21                                               DIN
 
 # --------------------------------------------------------------------------------------------------------------------------------
 
@@ -68,7 +68,7 @@ namespace pins {
 
   inline constexpr Gpio I2S_BCLK = 18;
   inline constexpr Gpio I2S_LRCLK = 19;
-  inline constexpr Gpio I2S_DIN = 20;
+  inline constexpr Gpio I2S_DIN = 21;
 
   inline constexpr Gpio VL53L0X_INTERRUPT = 26;
 
@@ -79,9 +79,10 @@ namespace pins {
     Gpio enc2;
   };
 
-  // enc1/enc2 swapped (B OUT first) so this mirrored motor counts positive when driving forward
-  inline constexpr Motor leftMotor { 5, 6, 27, 17 };
-  inline constexpr Motor rightMotor { 16, 12, 25, 24 };
+  // Checked on hardware 2026-12-21: driving in1 turns each wheel forward and gives positive ticks.
+  // The right motor's enc1/enc2 are swapped (B OUT first) because it is mirrored.
+  inline constexpr Motor leftMotor { 5, 6, 25, 24 };
+  inline constexpr Motor rightMotor { 16, 12, 27, 17 };
   inline constexpr Gpio MOTOR_STANDBY = 23;
   
 }

@@ -22,8 +22,6 @@ MotorGpiod::MotorGpiod(const pins::Motor& motor, const std::filesystem::path& ch
           .set_direction(gpiod::line::direction::INPUT)
           .set_edge_detection(gpiod::line::edge::BOTH)
           .set_bias(gpiod::line::bias::PULL_UP)
-          // No debounce: on this Pi 5 (kernel 6.18) any debounce period, even 1 us,
-          // stops all edge events. The encoder's comparators have built-in hysteresis.
       )
       .do_request()
   ), motor_(motor), encA_(motor.enc1) {
