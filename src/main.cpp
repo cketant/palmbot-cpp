@@ -1,6 +1,11 @@
+#include <array>
+#include <cmath>
+#include <cstdio>
 #include <iostream>
 #include <chrono>
+#include <string>
 #include <thread>
+#include <utility>
 #include <stop_token>
 
 #include "config/pins.h"
@@ -10,6 +15,7 @@
 #include "drivers/drv8833.h"
 #include "drivers/ws2812b.h"
 #include "drivers/pca9685.h"
+#include "drivers/motor_pca9685.h"
 #include "lib/shutdown.h"
 
 void logging(MPU6050& mpu6050, VL53L0X& vl53l0x, DRV8833& drv8833) {
@@ -107,18 +113,82 @@ void logging(MPU6050& mpu6050, VL53L0X& vl53l0x, DRV8833& drv8833) {
     loggerThread.request_stop();
 }
 
-void driving(DRV8833& drv8833) {
-  auto duration = std::chrono::seconds(3);
+void driving(MotorPCA9685& pca9685) {
+  auto duration = std::chrono::seconds(2);
 
   auto startLeft = std::chrono::steady_clock::now();
   while(std::chrono::steady_clock::now() - startLeft <= duration && !Shutdown::requested()) {
-    // drv8833.turnLeft();
+    pca9685.pivotLeft(0.05);
   }
+}
 
-  auto startRight = std::chrono::steady_clock::now();
-  while(std::chrono::steady_clock::now() - startRight <= duration && !Shutdown::requested()) {
-    // drv8833.turnRight();
+/**
+ * Check MIN_DUTY with the wheels on the ground: run each move at the lowest non-zero
+ * speed (which maps to MIN_DUTY) and report whether the driven wheels turn. Each move
+ * starts from rest and lasts 1 s; forward then reverse brings the robot back near its start
+ */
+void deadbandSweep(MotorPCA9685& motors, DRV8833& drv8833) {
+  struct Move {
+    const char* name;
+    void (MotorPCA9685::*run)(float);
+    bool leftDriven;
+    bool rightDriven;
+  };
+  constexpr std::array<Move, 4> moves {{
+    {"forward",    &MotorPCA9685::forward,    true,  true},
+    {"reverse",    &MotorPCA9685::reverse,    true,  true},
+    {"pivotLeft",  &MotorPCA9685::pivotLeft,  false, true},
+    {"pivotRight", &MotorPCA9685::pivotRight, true,  false},
+  }};
+  // Smallest positive speed: convertSpeedToDuty maps it to MIN_DUTY
+  constexpr float minSpeed = 1e-6f;
+  constexpr auto hold = std::chrono::seconds(1);
+  constexpr auto rest = std::chrono::seconds(1);
+  constexpr auto poll = std::chrono::milliseconds(5);
+  // Steady motion, not the twitch of a few ticks when power is applied
+  constexpr double movingTicksPerSec = 50;
+
+  // Count ticks on both wheels for `window`. Also drains events left over from the
+  // previous move, so each move counts only its own ticks
+  auto countTicks = [&](std::chrono::nanoseconds window) {
+    std::int64_t left = 0;
+    std::int64_t right = 0;
+    const auto end = std::chrono::steady_clock::now() + window;
+    while (std::chrono::steady_clock::now() < end && !Shutdown::requested()) {
+      left += drv8833.readLeftMotorEncoderTicks(poll);
+      right += drv8833.readRightMotorEncoderTicks(poll);
+    }
+    return std::pair{left, right};
+  };
+
+  // A wheel's rate, marked braked, or for a driven wheel whether it turned
+  auto cell = [&](bool driven, double rate) {
+    static char buf[32];
+    if (!driven) std::snprintf(buf, sizeof(buf), "%8.0f (braked)", rate);
+    else std::snprintf(buf, sizeof(buf), "%8.0f %-8s", rate, std::abs(rate) > movingTicksPerSec ? "(moving)" : "(STALL)");
+    return std::string(buf);
+  };
+
+  const double holdSec = std::chrono::duration<double>(hold).count();
+  std::printf("MIN_DUTY check at duty %.2f, wheels on the ground\n", MotorPCA9685::MIN_DUTY);
+  std::printf("%-10s | %-17s | %-17s | result\n", "move", "left ticks/s", "right ticks/s");
+  for (const Move& move : moves) {
+    if (Shutdown::requested()) break;
+
+    motors.coast();
+    countTicks(rest);
+
+    (motors.*move.run)(minSpeed);
+    const auto [left, right] = countTicks(hold);
+
+    const double leftRate = left / holdSec;
+    const double rightRate = right / holdSec;
+    const bool ok = (!move.leftDriven || std::abs(leftRate) > movingTicksPerSec)
+                 && (!move.rightDriven || std::abs(rightRate) > movingTicksPerSec);
+    std::printf("%-10s | %s | %s | %s\n", move.name, cell(move.leftDriven, leftRate).c_str(),
+                cell(move.rightDriven, rightRate).c_str(), ok ? "ok" : "RAISE MIN_DUTY");
   }
+  motors.coast();
 }
 
 void ledRing(WS2812B& ws2812) {
@@ -219,12 +289,14 @@ int main() {
     DRV8833 drv8833(pins::leftMotor, pins::rightMotor, pins::MOTOR_STANDBY);
     // WS2812B ws2812b(pins::SPI_MOSI, "/dev/spidev0.0");
     PCA9685 pca9685(i2cBus);
+    MotorPCA9685 mpca9685(i2cBus, drv8833);
 
     // logging(mpu6050, vl53l0x, drv8833);
-    // driving(drv8833);
+    // driving(mpca9685);
+    deadbandSweep(mpca9685, drv8833);
     // ledRing(ws2812b);
     // tof(vl53l0x);
-    camera(pca9685);
+    // camera(pca9685);
     Shutdown::sleepFor(std::chrono::milliseconds(1000));
     
   } catch (const std::exception& e) {

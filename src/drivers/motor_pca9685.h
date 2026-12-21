@@ -1,5 +1,7 @@
 #pragma once
 
+#include <drivers/drv8833.h>
+
 #include <hal/i2c_device.h>
 #include <cstdint>
 #include <optional>
@@ -30,7 +32,8 @@ class MotorPCA9685: public I2CDevice {
     std::uint16_t off;
    };
 
-    MotorPCA9685(I2CBus& bus, 
+    MotorPCA9685(I2CBus& bus,
+      DRV8833& drv8833, 
       std::uint8_t deviceAddr = 0x41, 
       const std::string deviceName = "MOTOR_PCA9685");
 
@@ -63,6 +66,16 @@ class MotorPCA9685: public I2CDevice {
     output fully on (in ON) or fully off (in OFF). Full off wins if both are set
     */
     static constexpr std::uint16_t FULL = 0x1000;
+    /*
+    Duty for the lowest non-zero speed, as a fraction of the period. Below it the
+    wheels do not turn: the deadband sweep (2026-12-21, wheels off the ground) found the
+    worst case, the left wheel in reverse, starts between 0.25 and 0.30
+    */
+    static constexpr float MIN_DUTY = 0.30f;
+    /*
+    Duty for full speed, as a fraction of the period
+    */
+    static constexpr float MAX_DUTY = 1.0f;
     /*
     Duty with the output held low
     */
@@ -143,8 +156,11 @@ class MotorPCA9685: public I2CDevice {
     */
     bool setDuty(std::uint8_t channel, PCADuty duty);
     /*
-    Filter the speed for min and max
+    Map speed (0, 1] onto duty [MIN_DUTY, MAX_DUTY]; speed 0 or less is off
     */
     MotorPCA9685::PCADuty convertSpeedToDuty(float speed);
-
+    /*
+    The H-Bridge in order to turn on/off
+    */
+    DRV8833& drv8833_;
 };  

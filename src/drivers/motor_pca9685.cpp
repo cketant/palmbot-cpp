@@ -5,8 +5,9 @@
 #include <thread>
 
 MotorPCA9685::MotorPCA9685(I2CBus& bus, 
+  DRV8833& drv8833,
   const std::uint8_t deviceAddr, 
-  const std::string deviceName): I2CDevice(bus, deviceAddr, deviceName){
+  const std::string deviceName): I2CDevice(bus, deviceAddr, deviceName), drv8833_(drv8833){
     configure();
   }
 
@@ -111,9 +112,13 @@ bool MotorPCA9685::setDuty(std::uint8_t channel, PCADuty duty) {
 MotorPCA9685::PCADuty MotorPCA9685::convertSpeedToDuty(float speed) {
   // NaN fails both comparisons, so it is treated as stop
   if (!(speed > 0.0f)) return DUTY_OFF;
-  if (speed >= 1.0f) return DUTY_ON;
+  speed = std::min(speed, 1.0f);
+
+  // Any non-zero speed starts at MIN_DUTY, so even the slowest command turns the wheels
+  const float duty = MIN_DUTY + speed * (MAX_DUTY - MIN_DUTY);
+  if (duty >= 1.0f) return DUTY_ON;
   // Output goes high at count 0 and low at count `off`: duty = off / 4096
-  const auto off = static_cast<std::uint16_t>(speed * TOTAL_STEPS + 0.5f);
+  const auto off = static_cast<std::uint16_t>(duty * TOTAL_STEPS + 0.5f);
   return PCADuty{0, off};
 }
 

@@ -31,6 +31,15 @@ bool DRV8833::configure() {
   return true;
 }
 
+bool DRV8833::turnOn(bool isOn) {
+  if (isOn) {
+    nSleepReq_.set_value(nSleep_, gpiod::line::value::ACTIVE);
+  } else {
+    nSleepReq_.set_value(nSleep_, gpiod::line::value::INACTIVE);
+  }
+  return true;
+}
+
 std::int64_t DRV8833::readLeftMotorEncoderTicks(std::chrono::nanoseconds timeout) {
   return encoder1_.readEncoderTicksBlocking(timeout);
 }

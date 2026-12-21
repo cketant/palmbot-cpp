@@ -26,6 +26,11 @@ class DRV8833 {
     ~DRV8833();
 
     bool configure();
+    
+    /*
+    Turn on and off the H-Bridge
+    */
+    bool turnOn(bool isOn);
 
     std::int64_t readLeftMotorEncoderTicks(std::chrono::nanoseconds timeout);
 
