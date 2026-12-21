@@ -4,21 +4,22 @@
 #include <cstdint>
 #include <optional>
 
-class PCA9685: public I2CDevice {
+class MotorPCA9685: public I2CDevice {
 
   public:
-    /*
-    The enum values correspond to the start of the LED Channel register. Each channel has 
-    a total of 4 registers
-    */
-   enum ServoChannel {
-    TOP_SERVO=0x06, BOTTOM_SERVO=0x0A
-   };
-    PCA9685(I2CBus& bus, 
-      std::uint8_t deviceAddr = 0x40, 
-      const std::string deviceName = "PCA9685");
 
-    ~PCA9685() override;
+   enum PWMChannel {
+    // RIGHT MOTOR
+    AIN1_CHANNEL=0x09, AIN2_CHANNEL=0x08, 
+    // LEFT MOTOR
+    BIN1_CHANNEL=0x11, BIN2_CHANNEL=0x10
+   };
+
+    MotorPCA9685(I2CBus& bus, 
+      std::uint8_t deviceAddr = 0x41, 
+      const std::string deviceName = "MOTOR_PCA9685");
+
+    ~MotorPCA9685() override;
     /**
      * 
      */
@@ -38,7 +39,7 @@ class PCA9685: public I2CDevice {
     /**
      * 
      */
-    bool setServoDegree(ServoChannel channel, std::uint8_t degrees);
+    bool setServoDegree(PWMChannel channel, std::uint8_t degrees);
     /**
      * 
      */

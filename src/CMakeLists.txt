@@ -9,10 +9,11 @@ target_sources(PalmCore
     drivers/drv8833.cpp
     drivers/ws2812b.cpp
     drivers/pca9685.cpp
+    drivers/motor_pca9685.cpp
     
     lib/conversion_math.cpp
 
-    models/motor_gpiod.cpp
+    models/motor_encoder_reader.cpp
   PUBLIC
     config/pins.h
 
@@ -25,13 +26,14 @@ target_sources(PalmCore
     drivers/drv8833.h
     drivers/ws2812b.h
     drivers/pca9685.h
+    drivers/motor_pca9685.h
 
     lib/conversion_math.h
     lib/quadrature.h
     lib/SPSCQueue.h
     
     models/measurement.h
-    models/motor_gpiod.h
+    models/motor_encoder_reader.h
 )
 target_include_directories(PalmCore
   PUBLIC

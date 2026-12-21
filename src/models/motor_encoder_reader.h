@@ -7,16 +7,10 @@
 #include "config/pins.h"
 #include "lib/quadrature.h"
 
-class MotorGpiod {
+class MotorEncoderReader {
 
   public:
-    MotorGpiod(const pins::Motor& motor, const std::filesystem::path& chipPath);
-
-    void forward(float speed);
-
-    void reverse(float speed);
-
-    void brake(bool isCoast);
+    MotorEncoderReader(const pins::MotorEncoder& motorEncoder, const std::filesystem::path& chipPath);
 
     /**
      * Wait up to the timeout for encoder edges and decode them as quadrature (x4)
@@ -28,17 +22,13 @@ class MotorGpiod {
 
   private:
     /**
-     * Motor In input pin line requests to write
-     */
-    gpiod::line_request motorInsReqs_;
-    /**
      * Motor Encoder pin line requests to read 
      */
     gpiod::line_request motorEncsReqs_;
     /**
-     * Motor and Encoder pin values
+     * Encoder pin values
      */
-    const pins::Motor& motor_;
+    const pins::MotorEncoder& motor_;
     /**
      * Counting ticks of the encoders. Call this blocks 
      */

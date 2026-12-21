@@ -72,17 +72,18 @@ namespace pins {
 
   inline constexpr Gpio VL53L0X_INTERRUPT = 26;
 
-  struct Motor {
-    Gpio in1;
-    Gpio in2;
+  /**
+   * GPIOs of the motor encoders
+   */
+  struct MotorEncoder {
     Gpio enc1;
     Gpio enc2;
   };
 
   // Checked on hardware 2026-12-21: driving in1 turns each wheel forward and gives positive ticks.
   // The right motor's enc1/enc2 are swapped (B OUT first) because it is mirrored.
-  inline constexpr Motor leftMotor { 5, 6, 25, 24 };
-  inline constexpr Motor rightMotor { 16, 12, 27, 17 };
+  inline constexpr MotorEncoder leftMotor { 25, 24 };
+  inline constexpr MotorEncoder rightMotor { 27, 17 };
   inline constexpr Gpio MOTOR_STANDBY = 23;
   
 }

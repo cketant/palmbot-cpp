@@ -42,8 +42,8 @@ class DRV8833 {
     std::int64_t readRightMotorEncoderTicks(std::chrono::nanoseconds timeout);
     
   private:
-    MotorGpiod motor1_;
-    MotorGpiod motor2_;
+    MotorEncoderReader motor1_;
+    MotorEncoderReader motor2_;
     /**
      * NSleep Pin
      */

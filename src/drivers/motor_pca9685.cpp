@@ -1,16 +1,16 @@
-#include "pca9685.h"
+#include "motor_pca9685.h"
 #include <algorithm>
 #include <array>
 #include <chrono>
 #include <thread>
 
-PCA9685::PCA9685(I2CBus& bus, 
+MotorPCA9685::MotorPCA9685(I2CBus& bus, 
   const std::uint8_t deviceAddr, 
   const std::string deviceName): I2CDevice(bus, deviceAddr, deviceName){
     configure();
   }
 
-PCA9685::~PCA9685() {
+MotorPCA9685::~MotorPCA9685() {
   // Force every output off, then stop the oscillator. Failures are ignored,
   // a destructor must not throw
   std::array<std::uint8_t, 2> allOff {ALL_LED_OFF_H_REGISTER, LED_FULL_OFF};
@@ -19,9 +19,9 @@ PCA9685::~PCA9685() {
   bus_.writeReg(addr_, sleepOut);
 };
 
-uint8_t PCA9685::whoAmI(){};
+uint8_t MotorPCA9685::whoAmI(){};
 
-bool PCA9685::wake() {
+bool MotorPCA9685::wake() {
   // Wake
   std::array<std::uint8_t, 2> wakeBuff {MODE_1_REGISTER, 0x20};
    bool result = bus_.writeReg(addr_, wakeBuff);
@@ -33,11 +33,11 @@ bool PCA9685::wake() {
   return true;
 }
 
-std::optional<Measurement> PCA9685::measurement() {
+std::optional<Measurement> MotorPCA9685::measurement() {
   return std::nullopt;
 }
 
-bool PCA9685::configure() {
+bool MotorPCA9685::configure() {
   // Put to sleep first 
   std::array<std::uint8_t, 2> sleepBuff {MODE_1_REGISTER, 0x30};
   if (!bus_.writeReg(addr_, sleepBuff)){
@@ -61,7 +61,7 @@ bool PCA9685::configure() {
   return true;
 };
 
-bool PCA9685::reset() {
+bool MotorPCA9685::reset() {
   std::array<uint8_t, 1> modeIn {};
   // First check to see if we're in middle of restart
   if (bus_.readReg(addr_, MODE_1_REGISTER, modeIn)) {
@@ -82,7 +82,7 @@ bool PCA9685::reset() {
   return true;
 }
 
-std::uint16_t PCA9685::degreesToUs(std::uint8_t degrees) {
+std::uint16_t MotorPCA9685::degreesToUs(std::uint8_t degrees) {
   // pulse_us = min_us + angle / max_angle * (max_us - min_us)
   constexpr std::uint32_t MIN_US = 1000;
   constexpr std::uint32_t MAX_US = 2000;
@@ -92,14 +92,14 @@ std::uint16_t PCA9685::degreesToUs(std::uint8_t degrees) {
   return static_cast<std::uint16_t>(MIN_US + angle * (MAX_US - MIN_US) / MAX_DEGREES);
 }
 
-std::uint16_t PCA9685::usToTicks(std::uint16_t pulseUs) {
+std::uint16_t MotorPCA9685::usToTicks(std::uint16_t pulseUs) {
   // ticks = round(pulse_us / period_us * 4096)
   constexpr std::uint32_t PERIOD_US = 1'000'000 / REFRESH_RATE;
   return static_cast<std::uint16_t>(
       (static_cast<std::uint32_t>(pulseUs) * TOTAL_STEPS + PERIOD_US / 2) / PERIOD_US);
 }
 
-bool PCA9685::setServoPWM(std::uint8_t channel, std::uint16_t on, std::uint16_t off) {
+bool MotorPCA9685::setServoPWM(std::uint8_t channel, std::uint16_t on, std::uint16_t off) {
   // ON
   std::array<std::uint8_t, 5> outBuff {
     channel, 
@@ -111,7 +111,7 @@ bool PCA9685::setServoPWM(std::uint8_t channel, std::uint16_t on, std::uint16_t 
   return bus_.writeReg(addr_, outBuff); 
 }
 
-bool PCA9685::setServoDegree(ServoChannel channel, std::uint8_t degrees) {
+bool MotorPCA9685::setServoDegree(PWMChannel channel, std::uint8_t degrees) {
   // Valid range is from 0 - 180, default to the corresponding bound
   std::uint8_t d; 
   if (channel == TOP_SERVO) {
