@@ -142,48 +142,56 @@ void camera(PCA9685& pca9685) {
 
   // TOP 
 
-  std::cout << "90" << std::endl;
-  pca9685.setServoDegree(PCA9685::TOP_SERVO, 90);
+  std::cout << "150" << std::endl;
+  pca9685.setServoDegree(PCA9685::TOP_SERVO, 150);
   std::this_thread::sleep_for(std::chrono::seconds(2));
 
-  std::cout << "100" << std::endl;
-  pca9685.setServoDegree(PCA9685::TOP_SERVO, 100);
+  std::cout << "160" << std::endl;
+  pca9685.setServoDegree(PCA9685::TOP_SERVO, 160);
   std::this_thread::sleep_for(std::chrono::seconds(2));
 
-  std::cout << "110" << std::endl;
-  pca9685.setServoDegree(PCA9685::TOP_SERVO, 110);
-  std::this_thread::sleep_for(std::chrono::seconds(2));
-
-  std::cout << "120" << std::endl;
-  pca9685.setServoDegree(PCA9685::TOP_SERVO, 120);
-  std::this_thread::sleep_for(std::chrono::seconds(2));
-
-  std::cout << "130" << std::endl;
-  pca9685.setServoDegree(PCA9685::TOP_SERVO, 130);
-  std::this_thread::sleep_for(std::chrono::seconds(2));
-
-  std::cout << "140" << std::endl;
-  pca9685.setServoDegree(PCA9685::TOP_SERVO, 140);
+  std::cout << "170" << std::endl;
+  pca9685.setServoDegree(PCA9685::TOP_SERVO, 170);
   std::this_thread::sleep_for(std::chrono::seconds(2));
 
   /***************************/
 
   // BOTTOM 
-  // std::cout << "5" << std::endl;
-  // pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 5); // Looking all the way down - Problem
-  // std::this_thread::sleep_for(std::chrono::seconds(2));
+  std::cout << "5" << std::endl;
+  pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 5); // Looking all the way down - Problem
+  std::this_thread::sleep_for(std::chrono::seconds(2));
 
-  // std::cout << "45" << std::endl;
-  // pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 45);
-  // std::this_thread::sleep_for(std::chrono::seconds(2));
+  std::cout << "45" << std::endl;
+  pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 45);
+  std::this_thread::sleep_for(std::chrono::seconds(2));
 
-  // std::cout << "90" << std::endl;
-  // pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 90);
-  // std::this_thread::sleep_for(std::chrono::seconds(2));
+  std::cout << "90" << std::endl;
+  pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 90);
+  std::this_thread::sleep_for(std::chrono::seconds(2));
 
-  // std::cout << "180" << std::endl;
-  // pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 180);
-  // std::this_thread::sleep_for(std::chrono::seconds(2));
+  std::cout << "180" << std::endl;
+  pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 180);
+  std::this_thread::sleep_for(std::chrono::seconds(2));
+
+  /***************************/
+
+  // MIX
+
+  std::cout << "150" << std::endl;
+  pca9685.setServoDegree(PCA9685::TOP_SERVO, 150);
+  std::this_thread::sleep_for(std::chrono::seconds(2));
+
+  std::cout << "45" << std::endl;
+  pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 45);
+  std::this_thread::sleep_for(std::chrono::seconds(2));
+
+  std::cout << "160" << std::endl;
+  pca9685.setServoDegree(PCA9685::TOP_SERVO, 160);
+  std::this_thread::sleep_for(std::chrono::seconds(2));
+
+  std::cout << "180" << std::endl;
+  pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 180);
+  std::this_thread::sleep_for(std::chrono::seconds(2));
 
   /***************************/
 
@@ -213,7 +221,7 @@ int main() {
     // driving(drv8833);
     // ledRing(ws2812b);
     // tof(vl53l0x);
-    // camera(pca9685);
+    camera(pca9685);
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     
   } catch (const std::exception& e) {

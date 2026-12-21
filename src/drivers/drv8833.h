@@ -21,7 +21,7 @@ class DRV8833 {
       std::string gpioChipPath = "/dev/gpiochip0");
 
     /**
-     * Turn off the H-Bridge
+     * Coast both motors (all IN lines low), then turn off the H-Bridge
      */
     ~DRV8833();
 

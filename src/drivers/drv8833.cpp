@@ -23,6 +23,10 @@ DRV8833::DRV8833(
     }
 
 DRV8833::~DRV8833(){
+  // Coast drives every IN line low, and released lines keep their last level on the Pi 5.
+  // Stopgap: rightMotor.in1 is GPIO16, the X1201 UPS's charge-control pin (high = no charging),
+  // so leaving it high after exit would keep the battery from charging.
+  brake(true);
   nSleepReq_.set_value(nSleep_, gpiod::line::value::INACTIVE);
 }
 
