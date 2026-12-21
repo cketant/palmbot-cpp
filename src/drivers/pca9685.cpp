@@ -113,7 +113,12 @@ bool PCA9685::setServoPWM(std::uint8_t channel, std::uint16_t on, std::uint16_t 
 
 bool PCA9685::setServoDegree(ServoChannel channel, std::uint8_t degrees) {
   // Valid range is from 0 - 180, default to the corresponding bound
-  std::uint8_t d = std::clamp<std::uint8_t>(degrees, MIN_DEGREES, MAX_DEGREES);
+  std::uint8_t d; 
+  if (channel == TOP_SERVO) {
+    d = std::clamp<std::uint8_t>(degrees, TOP_MIN_DEGREES, TOP_MAX_DEGREES);
+  } else {
+    d = std::clamp<std::uint8_t>(degrees, BOTTOM_MIN_DEGREES, BOTTOM_MAX_DEGREES);
+  }
   std::uint16_t pwmUs = degreesToUs(d);
   std::uint16_t ticks = usToTicks(pwmUs);
   return setServoPWM(channel, 0, ticks);

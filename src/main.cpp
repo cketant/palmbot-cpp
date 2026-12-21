@@ -139,18 +139,63 @@ void tof(VL53L0X& vl53l0x) {
 }
 
 void camera(PCA9685& pca9685) {
-  pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 5);
-  pca9685.setServoDegree(PCA9685::TOP_SERVO, 175);
+
+  // TOP 
+
+  std::cout << "90" << std::endl;
+  pca9685.setServoDegree(PCA9685::TOP_SERVO, 90);
   std::this_thread::sleep_for(std::chrono::seconds(2));
 
-  // pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 90);
-  // pca9685.setServoDegree(PCA9685::TOP_SERVO, 90);
+  std::cout << "100" << std::endl;
+  pca9685.setServoDegree(PCA9685::TOP_SERVO, 100);
+  std::this_thread::sleep_for(std::chrono::seconds(2));
+
+  std::cout << "110" << std::endl;
+  pca9685.setServoDegree(PCA9685::TOP_SERVO, 110);
+  std::this_thread::sleep_for(std::chrono::seconds(2));
+
+  std::cout << "120" << std::endl;
+  pca9685.setServoDegree(PCA9685::TOP_SERVO, 120);
+  std::this_thread::sleep_for(std::chrono::seconds(2));
+
+  std::cout << "130" << std::endl;
+  pca9685.setServoDegree(PCA9685::TOP_SERVO, 130);
+  std::this_thread::sleep_for(std::chrono::seconds(2));
+
+  std::cout << "140" << std::endl;
+  pca9685.setServoDegree(PCA9685::TOP_SERVO, 140);
+  std::this_thread::sleep_for(std::chrono::seconds(2));
+
+  /***************************/
+
+  // BOTTOM 
+  // std::cout << "5" << std::endl;
+  // pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 5); // Looking all the way down - Problem
   // std::this_thread::sleep_for(std::chrono::seconds(2));
 
+  // std::cout << "45" << std::endl;
+  // pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 45);
+  // std::this_thread::sleep_for(std::chrono::seconds(2));
 
+  // std::cout << "90" << std::endl;
+  // pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 90);
+  // std::this_thread::sleep_for(std::chrono::seconds(2));
+
+  // std::cout << "180" << std::endl;
   // pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 180);
-  // pca9685.setServoDegree(PCA9685::TOP_SERVO, 180);
-  // std::this_thread::sleep_for(std::chrono::seconds(3));
+  // std::this_thread::sleep_for(std::chrono::seconds(2));
+
+  /***************************/
+
+  // RESET FOR Physical Config
+  std::cout << "5" << std::endl;
+  pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 5); // Looking all the way down - Problem
+  std::this_thread::sleep_for(std::chrono::seconds(2));
+
+  std::cout << "170" << std::endl;
+  pca9685.setServoDegree(PCA9685::TOP_SERVO, 170);
+  std::this_thread::sleep_for(std::chrono::seconds(2));
+
 }
 
 int main() {
@@ -162,9 +207,9 @@ int main() {
     VL53L0X vl53l0x(i2cBus);
     DRV8833 drv8833(pins::leftMotor, pins::rightMotor, pins::MOTOR_STANDBY);
     // WS2812B ws2812b(pins::SPI_MOSI, "/dev/spidev0.0");
-    // PCA9685 pca9685(i2cBus);
+    PCA9685 pca9685(i2cBus);
 
-    logging(mpu6050, vl53l0x, drv8833);
+    // logging(mpu6050, vl53l0x, drv8833);
     // driving(drv8833);
     // ledRing(ws2812b);
     // tof(vl53l0x);

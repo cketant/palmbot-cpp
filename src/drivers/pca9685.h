@@ -44,13 +44,21 @@ class PCA9685: public I2CDevice {
      */
     std::uint8_t whoAmI() override;
     /*
-    Minimum degrees to prevent stalling
+    Minimum degrees to prevent stalling for tilt
     */
-   static constexpr std::uint8_t MIN_DEGREES = 5;
+   static constexpr std::uint8_t TOP_MIN_DEGREES = 150;
     /*
-    Maximum degrees to prevent stalling
+    Maximum degrees to prevent stalling for tilt
     */
-   static constexpr std::uint8_t MAX_DEGREES = 175;
+   static constexpr std::uint8_t TOP_MAX_DEGREES = 170;
+    /*
+    Minimum degrees to prevent stalling for pan
+    */
+   static constexpr std::uint8_t BOTTOM_MIN_DEGREES = 5;
+    /*
+    Maximum degrees to prevent stalling for pan
+    */
+   static constexpr std::uint8_t BOTTOM_MAX_DEGREES = 175;
     /*
     */
     static constexpr std::uint8_t MODE_1_REGISTER = 0x00;
