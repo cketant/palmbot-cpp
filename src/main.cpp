@@ -10,6 +10,7 @@
 #include "drivers/drv8833.h"
 #include "drivers/ws2812b.h"
 #include "drivers/pca9685.h"
+#include "lib/shutdown.h"
 
 void logging(MPU6050& mpu6050, VL53L0X& vl53l0x, DRV8833& drv8833) {
     rigtorp::SPSCQueue<LogMeasurement> queue(1024);
@@ -30,7 +31,7 @@ void logging(MPU6050& mpu6050, VL53L0X& vl53l0x, DRV8833& drv8833) {
       std::int64_t lastLeftTicksCount {0};
       std::int64_t lastRightTicksCount {0};
       LogMeasurement log {};
-      while((std::chrono::steady_clock::now() - timerStart) <= loggingDuration) {
+      while((std::chrono::steady_clock::now() - timerStart) <= loggingDuration && !Shutdown::requested()) {
         next += period;
 
         // IMU 
@@ -110,13 +111,13 @@ void driving(DRV8833& drv8833) {
   auto duration = std::chrono::seconds(3);
 
   auto startLeft = std::chrono::steady_clock::now();
-  while(std::chrono::steady_clock::now() - startLeft <= duration) {
-    drv8833.turnLeft();
+  while(std::chrono::steady_clock::now() - startLeft <= duration && !Shutdown::requested()) {
+    // drv8833.turnLeft();
   }
 
   auto startRight = std::chrono::steady_clock::now();
-  while(std::chrono::steady_clock::now() - startRight <= duration) {
-    drv8833.turnRight();
+  while(std::chrono::steady_clock::now() - startRight <= duration && !Shutdown::requested()) {
+    // drv8833.turnRight();
   }
 }
 
@@ -144,34 +145,34 @@ void camera(PCA9685& pca9685) {
 
   std::cout << "150" << std::endl;
   pca9685.setServoDegree(PCA9685::TOP_SERVO, 150);
-  std::this_thread::sleep_for(std::chrono::seconds(2));
+  if (!Shutdown::sleepFor(std::chrono::seconds(2))) return;
 
   std::cout << "160" << std::endl;
   pca9685.setServoDegree(PCA9685::TOP_SERVO, 160);
-  std::this_thread::sleep_for(std::chrono::seconds(2));
+  if (!Shutdown::sleepFor(std::chrono::seconds(2))) return;
 
   std::cout << "170" << std::endl;
   pca9685.setServoDegree(PCA9685::TOP_SERVO, 170);
-  std::this_thread::sleep_for(std::chrono::seconds(2));
+  if (!Shutdown::sleepFor(std::chrono::seconds(2))) return;
 
   /***************************/
 
   // BOTTOM 
   std::cout << "5" << std::endl;
   pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 5); // Looking all the way down - Problem
-  std::this_thread::sleep_for(std::chrono::seconds(2));
+  if (!Shutdown::sleepFor(std::chrono::seconds(2))) return;
 
   std::cout << "45" << std::endl;
   pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 45);
-  std::this_thread::sleep_for(std::chrono::seconds(2));
+  if (!Shutdown::sleepFor(std::chrono::seconds(2))) return;
 
   std::cout << "90" << std::endl;
   pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 90);
-  std::this_thread::sleep_for(std::chrono::seconds(2));
+  if (!Shutdown::sleepFor(std::chrono::seconds(2))) return;
 
   std::cout << "180" << std::endl;
   pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 180);
-  std::this_thread::sleep_for(std::chrono::seconds(2));
+  if (!Shutdown::sleepFor(std::chrono::seconds(2))) return;
 
   /***************************/
 
@@ -179,34 +180,36 @@ void camera(PCA9685& pca9685) {
 
   std::cout << "150" << std::endl;
   pca9685.setServoDegree(PCA9685::TOP_SERVO, 150);
-  std::this_thread::sleep_for(std::chrono::seconds(2));
+  if (!Shutdown::sleepFor(std::chrono::seconds(2))) return;
 
   std::cout << "45" << std::endl;
   pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 45);
-  std::this_thread::sleep_for(std::chrono::seconds(2));
+  if (!Shutdown::sleepFor(std::chrono::seconds(2))) return;
 
   std::cout << "160" << std::endl;
   pca9685.setServoDegree(PCA9685::TOP_SERVO, 160);
-  std::this_thread::sleep_for(std::chrono::seconds(2));
+  if (!Shutdown::sleepFor(std::chrono::seconds(2))) return;
 
   std::cout << "180" << std::endl;
   pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 180);
-  std::this_thread::sleep_for(std::chrono::seconds(2));
+  if (!Shutdown::sleepFor(std::chrono::seconds(2))) return;
 
   /***************************/
 
   // RESET FOR Physical Config
   std::cout << "5" << std::endl;
   pca9685.setServoDegree(PCA9685::BOTTOM_SERVO, 5); // Looking all the way down - Problem
-  std::this_thread::sleep_for(std::chrono::seconds(2));
+  if (!Shutdown::sleepFor(std::chrono::seconds(2))) return;
 
   std::cout << "170" << std::endl;
   pca9685.setServoDegree(PCA9685::TOP_SERVO, 170);
-  std::this_thread::sleep_for(std::chrono::seconds(2));
+  if (!Shutdown::sleepFor(std::chrono::seconds(2))) return;
 
 }
 
 int main() {
+  // Before anything else: threads started earlier would not inherit the blocked signals
+  Shutdown::install();
 
   try {
     LinuxI2CBus i2cBus("/dev/i2c-1");
@@ -222,11 +225,12 @@ int main() {
     // ledRing(ws2812b);
     // tof(vl53l0x);
     camera(pca9685);
-    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    Shutdown::sleepFor(std::chrono::milliseconds(1000));
     
   } catch (const std::exception& e) {
     std::cerr << "Error: " << e.what() << '\n';
     return 1;
   }
-  return 0;
+  // Reached on a signal too: the try block's objects have been destroyed by now
+  return Shutdown::requested() ? Shutdown::EXIT_CODE : 0;
 }

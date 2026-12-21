@@ -13,6 +13,7 @@ if(PALMBOT_BUILD_TESTS)
       drivers/mpu6050_test.cpp
       lib/conversion_math_test.cpp
       lib/quadrature_test.cpp
+      lib/shutdown_test.cpp
       mocks/hal/i2c_bus.h
   )
   

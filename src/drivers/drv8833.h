@@ -6,7 +6,7 @@
 #include <chrono>
 
 #include "config/pins.h"
-#include "models/motor_gpiod.h"
+#include "models/motor_encoder_reader.h"
 
 /**
  * H-Bridge for controlling the wheels 
@@ -15,8 +15,8 @@ class DRV8833 {
 
   public:
 
-    DRV8833(const pins::Motor& motor1, 
-      const pins::Motor& motor2, 
+    DRV8833(const pins::MotorEncoder& encoder1, 
+      const pins::MotorEncoder& encoder2, 
       const pins::Gpio& standby,
       std::string gpioChipPath = "/dev/gpiochip0");
 
@@ -27,23 +27,13 @@ class DRV8833 {
 
     bool configure();
 
-    bool forward(float speed=1.0);
-
-    bool reverse(float speed=1.0);
-
-    bool turnLeft();
-
-    bool turnRight();
-
-    bool brake(bool isCoast);
-
     std::int64_t readLeftMotorEncoderTicks(std::chrono::nanoseconds timeout);
 
     std::int64_t readRightMotorEncoderTicks(std::chrono::nanoseconds timeout);
     
   private:
-    MotorEncoderReader motor1_;
-    MotorEncoderReader motor2_;
+    MotorEncoderReader encoder1_;
+    MotorEncoderReader encoder2_;
     /**
      * NSleep Pin
      */

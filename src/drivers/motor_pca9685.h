@@ -10,9 +10,24 @@ class MotorPCA9685: public I2CDevice {
 
    enum PWMChannel {
     // RIGHT MOTOR
-    AIN1_CHANNEL=0x09, AIN2_CHANNEL=0x08, 
+    AIN1_CHANNEL=9, AIN2_CHANNEL=8, 
     // LEFT MOTOR
-    BIN1_CHANNEL=0x11, BIN2_CHANNEL=0x10
+    BIN1_CHANNEL=11, BIN2_CHANNEL=10
+   };
+
+   enum WheelDirection {
+      l=0x01, r=0x02
+   };
+   
+   struct Wheel {
+    WheelDirection direction;
+    PWMChannel in1;
+    PWMChannel in2;
+   };
+
+   struct PCADuty {
+    std::uint16_t on;
+    std::uint16_t off;
    };
 
     MotorPCA9685(I2CBus& bus, 
@@ -20,6 +35,59 @@ class MotorPCA9685: public I2CDevice {
       const std::string deviceName = "MOTOR_PCA9685");
 
     ~MotorPCA9685() override;
+    
+    /*
+    The left wheel
+    */
+    const Wheel LEFT {l, BIN1_CHANNEL, BIN2_CHANNEL};
+    /*
+    The right wheel
+    */
+    const Wheel RIGHT {r, AIN1_CHANNEL, AIN2_CHANNEL};
+    /*
+    */
+    static constexpr std::uint8_t MODE_1_REGISTER = 0x00;
+    /*
+    */
+    static constexpr std::uint8_t LED0_ON_L_REGISTER = 0x06;
+    /*
+    High byte of the "all channels OFF" register
+    */
+    static constexpr std::uint8_t ALL_LED_OFF_H_REGISTER = 0xFD;
+    /*
+    Bit 4 of an OFF_H register: forces the output fully off
+    */
+    static constexpr std::uint8_t LED_FULL_OFF = 0x10;
+    /*
+    Bit 12 of a 13-bit ON or OFF count (bit 4 of the _H byte): forces the
+    output fully on (in ON) or fully off (in OFF). Full off wins if both are set
+    */
+    static constexpr std::uint16_t FULL = 0x1000;
+    /*
+    Duty with the output held low
+    */
+    static constexpr PCADuty DUTY_OFF {0, FULL};
+    /*
+    Duty with the output held high
+    */
+    static constexpr PCADuty DUTY_ON {FULL, 0};
+    /*
+    Mode 1 Auto-Increment
+    */
+    static constexpr std::uint8_t MODE_1_AI = 0x20;
+    /*
+    Mode 1 sleep
+    */
+    static constexpr std::uint8_t MODE_1_SLEEP = 0x10;
+    /*
+    Total number of steps that represent a single period of the
+    refresh rate
+    */
+   static constexpr std::uint16_t TOTAL_STEPS = 4096;
+   /*
+   The refresh rate for the PWM in Hz
+   */
+   static constexpr std::uint16_t REFRESH_RATE = 1000;
     /**
      * 
      */
@@ -39,71 +107,44 @@ class MotorPCA9685: public I2CDevice {
     /**
      * 
      */
-    bool setServoDegree(PWMChannel channel, std::uint8_t degrees);
-    /**
-     * 
-     */
     std::uint8_t whoAmI() override;
     /*
-    Minimum degrees to prevent stalling for tilt
+    Forward at speed [0, 1]
     */
-   static constexpr std::uint8_t TOP_MIN_DEGREES = 150;
+    void forward(float speed=1.0);
     /*
-    Maximum degrees to prevent stalling for tilt
+    Reverse at speed [0, 1]
     */
-   static constexpr std::uint8_t TOP_MAX_DEGREES = 170;
+    void reverse(float speed=1.0);
     /*
-    Minimum degrees to prevent stalling for pan
+    Pivot Left at speed [0, 1]
     */
-   static constexpr std::uint8_t BOTTOM_MIN_DEGREES = 5;
+    void pivotLeft(float speed=1.0);
     /*
-    Maximum degrees to prevent stalling for pan
+    Pivot Right at speed [0, 1]
     */
-   static constexpr std::uint8_t BOTTOM_MAX_DEGREES = 175;
+    void pivotRight(float speed=1.0);
     /*
+    Break abruptly
     */
-    static constexpr std::uint8_t MODE_1_REGISTER = 0x00;
+    void brake();
     /*
+    Coast to a stop
     */
-    static constexpr std::uint8_t LED0_ON_L_REGISTER = 0x06;
-    /*
-    High byte of the "all channels OFF" register
-    */
-    static constexpr std::uint8_t ALL_LED_OFF_H_REGISTER = 0xFD;
-    /*
-    Bit 4 of an OFF_H register: forces the output fully off
-    */
-    static constexpr std::uint8_t LED_FULL_OFF = 0x10;
-    /*
-    Mode 1 Auto-Increment
-    */
-    static constexpr std::uint8_t MODE_1_AI = 0x20;
-    /*
-    Mode 1 sleep
-    */
-    static constexpr std::uint8_t MODE_1_SLEEP = 0x10;
-    /*
-    Total number of steps that represent a single period of the
-    refresh rate
-    */
-   static constexpr std::uint16_t TOTAL_STEPS = 4096;
-   /*
-   The refresh rate for the PWM in Hz
-   */
-   static constexpr std::uint8_t REFRESH_RATE = 50;
+    void coast();
 
   private:
     /**
      * Set the actual Pulse
      */
-    bool setServoPWM(std::uint8_t channel, std::uint16_t on, std::uint16_t off);
+    bool setDuty(std::uint8_t channel, std::uint16_t on, std::uint16_t off);
     /*
-    Degrees to Microseconds
-     */
-    std::uint16_t degreesToUs(std::uint8_t degrees);
+    Set a channel from a PCADuty
+    */
+    bool setDuty(std::uint8_t channel, PCADuty duty);
     /*
-    Microseconds to ticks
-     */
-    std::uint16_t usToTicks(std::uint16_t pulseUs);
+    Filter the speed for min and max
+    */
+    MotorPCA9685::PCADuty convertSpeedToDuty(float speed);
 
 };  

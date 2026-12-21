@@ -19,7 +19,10 @@ MotorPCA9685::~MotorPCA9685() {
   bus_.writeReg(addr_, sleepOut);
 };
 
-uint8_t MotorPCA9685::whoAmI(){};
+uint8_t MotorPCA9685::whoAmI(){
+  // The PCA9685 has no ID register, so report the address it answers on
+  return addr_;
+};
 
 bool MotorPCA9685::wake() {
   // Wake
@@ -38,14 +41,20 @@ std::optional<Measurement> MotorPCA9685::measurement() {
 }
 
 bool MotorPCA9685::configure() {
+  // The chip keeps its last outputs if a previous run died, so stop both motors first
+  std::array<std::uint8_t, 2> allOff {ALL_LED_OFF_H_REGISTER, LED_FULL_OFF};
+  if (!bus_.writeReg(addr_, allOff)){
+    throw std::runtime_error("Unable to write to register");
+  }
+
   // Put to sleep first 
   std::array<std::uint8_t, 2> sleepBuff {MODE_1_REGISTER, 0x30};
   if (!bus_.writeReg(addr_, sleepBuff)){
     throw std::runtime_error("Unable to write to register");
   }
 
-  // set prescaler to 50hz (can only set prescale when sleep)
-  std::array<std::uint8_t, 2> prescaleBuff {0xFE, 0x79};
+  // set prescaler to 1kHz (can only set prescale when sleep)
+  std::array<std::uint8_t, 2> prescaleBuff {0xFE, 0x5};
   if (!(bus_.writeReg(addr_, prescaleBuff))){
     throw std::runtime_error("Unable to write to register");
   }
@@ -82,27 +91,11 @@ bool MotorPCA9685::reset() {
   return true;
 }
 
-std::uint16_t MotorPCA9685::degreesToUs(std::uint8_t degrees) {
-  // pulse_us = min_us + angle / max_angle * (max_us - min_us)
-  constexpr std::uint32_t MIN_US = 1000;
-  constexpr std::uint32_t MAX_US = 2000;
-  constexpr std::uint32_t MAX_DEGREES = 180;
-  // 32-bit intermediate so angle * range can't overflow, multiply before dividing
-  const std::uint32_t angle = std::min<std::uint32_t>(degrees, MAX_DEGREES);
-  return static_cast<std::uint16_t>(MIN_US + angle * (MAX_US - MIN_US) / MAX_DEGREES);
-}
-
-std::uint16_t MotorPCA9685::usToTicks(std::uint16_t pulseUs) {
-  // ticks = round(pulse_us / period_us * 4096)
-  constexpr std::uint32_t PERIOD_US = 1'000'000 / REFRESH_RATE;
-  return static_cast<std::uint16_t>(
-      (static_cast<std::uint32_t>(pulseUs) * TOTAL_STEPS + PERIOD_US / 2) / PERIOD_US);
-}
-
-bool MotorPCA9685::setServoPWM(std::uint8_t channel, std::uint16_t on, std::uint16_t off) {
-  // ON
+bool MotorPCA9685::setDuty(std::uint8_t channel, std::uint16_t on, std::uint16_t off) {
+  // Each channel has 4 registers (ON_L, ON_H, OFF_L, OFF_H) from LED0_ON_L; auto-increment
+  // (MODE1 AI) lets one write fill all 4
   std::array<std::uint8_t, 5> outBuff {
-    channel, 
+    static_cast<std::uint8_t>(LED0_ON_L_REGISTER + 4 * channel), 
     static_cast<std::uint8_t>(on),
     static_cast<std::uint8_t>((on >> 8)),
     static_cast<std::uint8_t>(off),
@@ -111,15 +104,58 @@ bool MotorPCA9685::setServoPWM(std::uint8_t channel, std::uint16_t on, std::uint
   return bus_.writeReg(addr_, outBuff); 
 }
 
-bool MotorPCA9685::setServoDegree(PWMChannel channel, std::uint8_t degrees) {
-  // Valid range is from 0 - 180, default to the corresponding bound
-  std::uint8_t d; 
-  if (channel == TOP_SERVO) {
-    d = std::clamp<std::uint8_t>(degrees, TOP_MIN_DEGREES, TOP_MAX_DEGREES);
-  } else {
-    d = std::clamp<std::uint8_t>(degrees, BOTTOM_MIN_DEGREES, BOTTOM_MAX_DEGREES);
-  }
-  std::uint16_t pwmUs = degreesToUs(d);
-  std::uint16_t ticks = usToTicks(pwmUs);
-  return setServoPWM(channel, 0, ticks);
+bool MotorPCA9685::setDuty(std::uint8_t channel, PCADuty duty) {
+  return setDuty(channel, duty.on, duty.off);
+}
+
+MotorPCA9685::PCADuty MotorPCA9685::convertSpeedToDuty(float speed) {
+  // NaN fails both comparisons, so it is treated as stop
+  if (!(speed > 0.0f)) return DUTY_OFF;
+  if (speed >= 1.0f) return DUTY_ON;
+  // Output goes high at count 0 and low at count `off`: duty = off / 4096
+  const auto off = static_cast<std::uint16_t>(speed * TOTAL_STEPS + 0.5f);
+  return PCADuty{0, off};
+}
+
+// Every move writes the input being turned off before the one being turned on, so
+// switching direction passes through coast rather than a brief brake
+
+void MotorPCA9685::forward(float speed) {
+  const PCADuty d = convertSpeedToDuty(speed);
+  setDuty(RIGHT.in2, DUTY_OFF); setDuty(LEFT.in2, DUTY_OFF);
+  setDuty(RIGHT.in1, d); setDuty(LEFT.in1, d);
+}
+
+void MotorPCA9685::reverse(float speed) {
+  const PCADuty d = convertSpeedToDuty(speed);
+  setDuty(RIGHT.in1, DUTY_OFF); setDuty(LEFT.in1, DUTY_OFF);
+  setDuty(RIGHT.in2, d); setDuty(LEFT.in2, d);
+}
+
+void MotorPCA9685::pivotLeft(float speed) {
+  // Left wheel braked (both inputs high), right wheel forward: turns around the left wheel
+  const PCADuty d = convertSpeedToDuty(speed);
+  setDuty(LEFT.in1, DUTY_ON); setDuty(LEFT.in2, DUTY_ON);
+  setDuty(RIGHT.in2, DUTY_OFF);
+  setDuty(RIGHT.in1, d);
+}
+
+void MotorPCA9685::pivotRight(float speed) {
+  // Right wheel braked (both inputs high), left wheel forward: turns around the right wheel
+  const PCADuty d = convertSpeedToDuty(speed);
+  setDuty(RIGHT.in1, DUTY_ON); setDuty(RIGHT.in2, DUTY_ON);
+  setDuty(LEFT.in2, DUTY_OFF);
+  setDuty(LEFT.in1, d);
+}
+
+void MotorPCA9685::coast() {
+  // Both inputs low on each wheel: the motors spin down freely
+  setDuty(RIGHT.in1, DUTY_OFF); setDuty(RIGHT.in2, DUTY_OFF);
+  setDuty(LEFT.in1, DUTY_OFF); setDuty(LEFT.in2, DUTY_OFF);
+}
+
+void MotorPCA9685::brake() {
+  // Both inputs high on each wheel: the DRV8833 shorts each motor, stopping it quickly
+  setDuty(RIGHT.in1, DUTY_ON); setDuty(RIGHT.in2, DUTY_ON);
+  setDuty(LEFT.in1, DUTY_ON); setDuty(LEFT.in2, DUTY_ON);
 }

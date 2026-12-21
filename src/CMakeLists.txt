@@ -12,6 +12,7 @@ target_sources(PalmCore
     drivers/motor_pca9685.cpp
     
     lib/conversion_math.cpp
+    lib/shutdown.cpp
 
     models/motor_encoder_reader.cpp
   PUBLIC
@@ -30,6 +31,7 @@ target_sources(PalmCore
 
     lib/conversion_math.h
     lib/quadrature.h
+    lib/shutdown.h
     lib/SPSCQueue.h
     
     models/measurement.h
@@ -42,4 +44,5 @@ target_include_directories(PalmCore
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GPIOD REQUIRED IMPORTED_TARGET libgpiodcxx)
-target_link_libraries(PalmCore PUBLIC PkgConfig::GPIOD)
+find_package(Threads REQUIRED)
+target_link_libraries(PalmCore PUBLIC PkgConfig::GPIOD Threads::Threads)

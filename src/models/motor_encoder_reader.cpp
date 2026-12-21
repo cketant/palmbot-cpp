@@ -13,7 +13,8 @@ MotorEncoderReader::MotorEncoderReader(const pins::MotorEncoder& motorEncoder, c
           .set_bias(gpiod::line::bias::PULL_UP)
       )
       .do_request()
-  ), encA_(motorEncoder.enc1) {
+  ), motorEncoder_(motorEncoder),
+  encA_(motorEncoder.enc1) {
     // Start from the real line levels so the first edge decodes against the right state
     encState_ = Quadrature::state(
       motorEncsReqs_.get_value(motorEncoder.enc1) == gpiod::line::value::ACTIVE,

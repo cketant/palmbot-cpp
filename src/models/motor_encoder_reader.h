@@ -28,7 +28,7 @@ class MotorEncoderReader {
     /**
      * Encoder pin values
      */
-    const pins::MotorEncoder& motor_;
+    const pins::MotorEncoder& motorEncoder_;
     /**
      * Counting ticks of the encoders. Call this blocks 
      */
