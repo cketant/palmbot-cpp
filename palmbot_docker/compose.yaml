@@ -1,0 +1,83 @@
+# ~/palmbot_docker/compose.yaml
+#
+# Services:
+#   bringup   - the robot stack (drivers, mux, etc.). Always on, restarts itself.
+#   foxglove  - foxglove_bridge on ws://<pi>:8765. Separate so you keep
+#               visualization + teleop even when bringup is crash-looping.
+#   dev       - build/shell container. Never runs on its own; use it with
+#               `docker compose run --rm dev ...`
+#
+# Everyday commands (run from ~/palmbot_docker):
+#   docker compose up -d                      # start bringup + foxglove
+#   docker compose run --rm dev colcon build  # build (settings come from colcon-defaults.yaml)
+#   docker compose restart bringup            # pick up a new build
+#   docker compose logs -f bringup            # watch it
+#   docker compose run --rm dev bash          # shell with ROS + your workspace sourced manually
+
+name: palmbot
+
+x-ros-env: &ros-env
+  ROS_DOMAIN_ID: "7"
+  ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST     # keep DDS on the Pi; Mac talks via foxglove
+  COLCON_DEFAULTS_FILE: /ws/colcon-defaults.yaml
+
+x-common: &common
+  image: palmbot-dev:jazzy                     # built from ./Dockerfile
+  build: .
+  network_mode: host                           # DDS + foxglove port behave as on bare metal
+  ipc: host                                    # needed for DDS shared-memory transport
+  user: "1000:1000"                            # must match `id -u`:`id -g` on the Pi
+  working_dir: /ws
+  environment: *ros-env
+  volumes:
+    - /home/claude_speaks/palmbot_ws:/ws
+    - /home/claude_speaks/Projects/palmbot-cpp:/ws/src/palmbot-cpp
+    - /home/claude_speaks/bags:/bags
+
+x-hardware: &hardware
+  devices:
+    - /dev/gpiochip0:/dev/gpiochip0            # 40-pin header (pinctrl-rp1)
+    - /dev/gpiochip0:/dev/gpiochip4            # alias for libraries that open "gpiochip4"
+    - /dev/i2c-1:/dev/i2c-1                    # IMU, ToF, PCA9685, X1201 gauge
+    - /dev/spidev0.0:/dev/spidev0.0            # WS2812B LED ring
+  device_cgroup_rules:
+    - "c 13:* rmw"                             # input devices, incl. a controller plugged in later
+  group_add:
+    - "988"                                    # i2c
+    - "986"                                    # gpio
+    - "989"                                    # spi
+    - "996"                                    # input
+
+services:
+  bringup:
+    <<: [*common, *hardware]
+    volumes:
+      - /home/claude_speaks/palmbot_ws:/ws
+      - /home/claude_speaks/Projects/palmbot-cpp:/ws/src/palmbot-cpp
+      - /home/claude_speaks/bags:/bags
+      - /dev/input:/dev/input                  # PS3 controller at home; absent is fine
+    restart: unless-stopped
+    mem_limit: 1g                              # 4 GB Pi: 1g · 8 GB Pi: 2g
+    stop_signal: SIGINT                        # lets ros2 launch shut nodes down cleanly
+    stop_grace_period: 15s
+    command:
+      - bash
+      - -c
+      - source /ws/install/setup.bash && exec ros2 launch palmbot_bringup bringup.launch.py
+
+  foxglove:
+    <<: *common
+    restart: unless-stopped
+    mem_limit: 512m
+    stop_signal: SIGINT
+    stop_grace_period: 10s
+    command: ["ros2", "launch", "foxglove_bridge", "foxglove_bridge_launch.xml", "port:=8765"]
+
+  dev:
+    <<: [*common, *hardware]
+    profiles: ["dev"]                          # `docker compose up` never starts this one
+    mem_limit: 2g                              # 4 GB Pi: 2g · 8 GB Pi: 5g (leave ~1.5 GB for the host)
+    memswap_limit: 2g                          # same value = no swap, so a runaway build is killed, not thrashed
+    stdin_open: true
+    tty: true
+    command: ["bash"]
