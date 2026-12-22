@@ -1,0 +1,10 @@
+build:
+  base-paths: [src/palmbot-cpp/ros]
+  symlink-install: true
+  cmake-args:
+    - -DCMAKE_BUILD_TYPE=Release
+    - -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+list:
+  base-paths: [src/palmbot-cpp/ros]
+test:
+  base-paths: [src/palmbot-cpp/ros]

@@ -1,0 +1,21 @@
+{
+  "name": "palmbot dev",
+  "dockerComposeFile": ["../palmbot_docker/compose.yaml"],  // relative to this file
+  "service": "dev",
+  "runServices": ["dev"],                  // don't touch bringup/foxglove
+  "workspaceFolder": "/ws/src/palmbot-cpp",
+  "shutdownAction": "none",                // IMPORTANT, see below
+  "updateRemoteUserUID": false,            // compose already runs as 1000:1000
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "llvm-vs-code-extensions.vscode-clangd",
+        "ms-vscode.cmake-tools",
+        "ms-python.python"
+      ],
+      "settings": {
+        "clangd.arguments": ["--compile-commands-dir=/ws/build", "-j=1", "--background-index=false"]
+      }
+    }
+  }
+}
