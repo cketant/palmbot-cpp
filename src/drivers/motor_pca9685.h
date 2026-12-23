@@ -145,6 +145,12 @@ class MotorPCA9685: public I2CDevice {
     Coast to a stop
     */
     void coast();
+    /*
+    Drive one wheel at a raw duty in [-1, 1]: the sign sets the direction (positive is
+    forward), 0 coasts that wheel. Unlike the moves above there is no MIN_DUTY offset,
+    so it can command duties inside the deadband. For calibration and speed control
+    */
+    bool setWheelDuty(const Wheel& wheel, float duty);
 
   private:
     /**
@@ -159,6 +165,10 @@ class MotorPCA9685: public I2CDevice {
     Map speed (0, 1] onto duty [MIN_DUTY, MAX_DUTY]; speed 0 or less is off
     */
     MotorPCA9685::PCADuty convertSpeedToDuty(float speed);
+    /*
+    Map a duty fraction [0, 1] onto PCA9685 on/off counts; 0 or less is off, 1 or more is on
+    */
+    static PCADuty dutyFractionToPCA(float duty);
     /*
     The H-Bridge in order to turn on/off
     */

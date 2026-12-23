@@ -15,6 +15,11 @@ target_sources(PalmCore
     lib/shutdown.cpp
 
     models/motor_encoder_reader.cpp
+
+    system_identification/measurement_utils.cpp
+    system_identification/duty_speed_sweep.cpp
+    system_identification/step_response.cpp
+    system_identification/stopping_distance.cpp
   PUBLIC
     config/pins.h
 
@@ -36,6 +41,11 @@ target_sources(PalmCore
     
     models/measurement.h
     models/motor_encoder_reader.h
+
+    system_identification/measurement_utils.h
+    system_identification/duty_speed_sweep.h
+    system_identification/step_response.h
+    system_identification/stopping_distance.h
 )
 target_include_directories(PalmCore
   PUBLIC

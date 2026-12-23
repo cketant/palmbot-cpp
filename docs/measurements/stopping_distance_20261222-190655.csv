@@ -1,0 +1,13 @@
+duty,direction,mode,left_ticks_per_s_before,right_ticks_per_s_before,left_mm_per_s_before,right_mm_per_s_before,left_stop_ticks,right_stop_ticks,left_stop_mm,right_stop_mm,left_stop_ms,right_stop_ms
+0.40,forward,coast,2158,1938,158,142,293,209,21.4,15.3,305,270
+0.40,reverse,coast,-1927,-1707,-141,-125,-236,-158,-17.2,-11.5,209,249
+0.70,forward,coast,2879,2803,210,205,510,385,37.2,28.1,436,309
+0.70,reverse,coast,-2790,-2710,-204,-198,-506,-375,-36.9,-27.4,370,319
+1.00,forward,coast,3104,3056,227,223,560,469,40.9,34.2,365,353
+1.00,reverse,coast,-3089,-3080,-226,-225,-564,-454,-41.2,-33.2,350,309
+0.40,forward,brake,2370,2074,173,151,59,48,4.3,3.5,82,87
+0.40,reverse,brake,-2156,-1926,-157,-141,-52,-41,-3.8,-3.0,101,66
+0.70,forward,brake,2903,2741,212,200,74,64,5.4,4.7,72,81
+0.70,reverse,brake,-2662,-2595,-194,-189,-66,-58,-4.8,-4.2,73,129
+1.00,forward,brake,2873,2787,210,204,75,63,5.5,4.6,96,72
+1.00,reverse,brake,-2794,-2784,-204,-203,-67,-61,-4.9,-4.5,67,146

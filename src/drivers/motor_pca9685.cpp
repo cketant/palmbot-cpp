@@ -115,11 +115,28 @@ MotorPCA9685::PCADuty MotorPCA9685::convertSpeedToDuty(float speed) {
   speed = std::min(speed, 1.0f);
 
   // Any non-zero speed starts at MIN_DUTY, so even the slowest command turns the wheels
-  const float duty = MIN_DUTY + speed * (MAX_DUTY - MIN_DUTY);
+  return dutyFractionToPCA(MIN_DUTY + speed * (MAX_DUTY - MIN_DUTY));
+}
+
+MotorPCA9685::PCADuty MotorPCA9685::dutyFractionToPCA(float duty) {
+  // NaN fails the comparison, so it is treated as off
+  if (!(duty > 0.0f)) return DUTY_OFF;
   if (duty >= 1.0f) return DUTY_ON;
   // Output goes high at count 0 and low at count `off`: duty = off / 4096
   const auto off = static_cast<std::uint16_t>(duty * TOTAL_STEPS + 0.5f);
   return PCADuty{0, off};
+}
+
+bool MotorPCA9685::setWheelDuty(const Wheel& wheel, float duty) {
+  // As in the moves below: the input being turned off is written first, so a change of
+  // direction passes through coast rather than a brief brake
+  if (duty > 0.0f) {
+    return setDuty(wheel.in2, DUTY_OFF) && setDuty(wheel.in1, dutyFractionToPCA(duty));
+  }
+  if (duty < 0.0f) {
+    return setDuty(wheel.in1, DUTY_OFF) && setDuty(wheel.in2, dutyFractionToPCA(-duty));
+  }
+  return setDuty(wheel.in1, DUTY_OFF) && setDuty(wheel.in2, DUTY_OFF);
 }
 
 // Every move writes the input being turned off before the one being turned on, so
